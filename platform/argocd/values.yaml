@@ -46,11 +46,14 @@ configs:
         - .spec.dataFrom[]?.extract.nullBytePolicy
         # Defaulted by ESO too (Retain) when a manifest omits it.
         - .spec.target.deletionPolicy
+        - .spec.target.template.mergePolicy
     # StatefulSet volumeClaimTemplates come back from the API server with
-    # status.phase=Pending and volumeMode=Filesystem filled in, so every
+    # apiVersion/kind, status.phase=Pending and volumeMode=Filesystem filled in, so every
     # hand-written StatefulSet (keycloak-postgres, redis) sits OutOfSync.
     resource.customizations.ignoreDifferences.apps_StatefulSet: |
       jqPathExpressions:
+        - .spec.volumeClaimTemplates[]?.apiVersion
+        - .spec.volumeClaimTemplates[]?.kind
         - .spec.volumeClaimTemplates[]?.status
         - .spec.volumeClaimTemplates[]?.spec.volumeMode
     resource.customizations.ignoreDifferences.external-secrets.io_ClusterSecretStore: |
