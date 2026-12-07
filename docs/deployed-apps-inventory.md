@@ -15,8 +15,8 @@ If this table falls out of sync with `applications/`, **`applications/` wins**
 | 2 | `jaiclaw-io` | JaiClaw.io marketing SPA | `openclaw/jaiclaw.io` | `tooling.taptech.net:5000/jaiclaw-io` | `jaiclaw.io`, `www.jaiclaw.io` | `taptech-prod` | ✅ deployed |
 | 3 | `mcp-client` | AI chat backend (`/api/chat/*`) for the holdings SPA | `taptech-ai-agent-parent/taptech-ai-agent-mcp-client` | `tooling.taptech.net:5000/taptech-ai-agent-mcp-client` | `mcp-client.taptech.net` | `taptech-prod` | 🟡 pending first sync |
 | 4 | `mcp-calendar` | Calendar/scheduling MCP tools consumed by `mcp-client` over SSE | `taptech-ai-agent-parent/taptech-ai-agent-mcp-calendar-server` | `tooling.taptech.net:5000/taptech-ai-agent-mcp-calendar-server` | (internal only) | `taptech-prod` | 🟡 pending first sync |
-| 5 | `taptech-crm` | Contact-form / lead intake for both sites | `taptech-company/taptech-crm/taptech-platform-app` | `tooling.taptech.net:5000/taptech-platform-app` | `api-crm.taptech.net` | `taptech-prod` | 🟡 pending first sync |
-| 6 | `taptech-gitops-agent-service` | GitOps automation agent (ArgoCD / Jenkins ops via chat + Telegram) | `taptech-gitops-agent-service` | `tooling.taptech.net:5000/taptech-gitops-agent-service` | (none — Telegram poll) | `taptech-prod` | ✅ deployed |
+| 5 | `taptech-crm` | Contact-form / lead intake for both sites | `taptech-company/taptech-crm/taptech-platform-app` | `tooling.taptech.net:5000/taptech-platform-app` | `api-crm.taptech.net` | `taptech-prod` | 🟡 pending first sync (needs `apps-prod-redis`) |
+| 6 | `taptech-gitops-agent-service` | GitOps automation agent (ArgoCD / Jenkins / kubectl / helm ops via chat + Telegram; LLM = MiniMax) | `glawson6/taptech-gitops-agent` | `tooling.taptech.net:5000/taptech-gitops-agent-service` | (none — Telegram poll) | `taptech-prod` | 🟡 pending first sync |
 
 **Status legend:** ✅ deployed and healthy · 🟡 manifests in `applications/`, awaiting first ArgoCD sync (or image push) · ❌ intentionally removed / disabled.
 
@@ -47,7 +47,8 @@ with URLs and auth model.
         └───────────────────────────┘
 ```
 
-All three backends share one Redis instance in-cluster but use distinct
+All three backends share one Redis instance in-cluster (`apps-prod-redis`:
+`platform/redis/manifests/apps-prod`, Service `redis-master`) but use distinct
 databases (mcp-client=0, mcp-calendar=1, taptech-crm=2) and distinct
 credentials (`TapTech-MCP-Client-Redis`, `TapTech-Calendar-Server-Redis`,
 `TapTech-CRM-Redis` in 1Password vault `taptech-prod`) so they rotate

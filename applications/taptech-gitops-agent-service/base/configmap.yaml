@@ -8,7 +8,11 @@ kind: ConfigMap
 metadata:
   name: taptech-gitops-agent-config
 data:
-  ANTHROPIC_MODEL: "claude-sonnet-4-20250514"
+  # LLM: MiniMax via its Anthropic-compatible endpoint, same as mcp-client.
+  # TapTech-Anthropic-API/api-key holds the MiniMax key. For real Claude, drop
+  # ANTHROPIC_BASE_URL and point the ExternalSecret at an Anthropic key.
+  ANTHROPIC_BASE_URL: "https://api.minimax.io/anthropic"
+  ANTHROPIC_MODEL: "MiniMax-M2.7"
   ARGOCD_SERVER: "https://argocd.taptech.net"
   JENKINS_URL: "https://jenkins.taptech.net"
   GITOPS_REPO_URL: "https://github.com/glawson6/taptech-gitops.git"
@@ -22,7 +26,12 @@ data:
   # 1Password refs at Secret-materialization time.
   GITOPS_CREDENTIAL_PROVIDER: "env"
   SERVER_PORT: "8091"
+  # kubectl/helm: kubeconfig mounted from the taptech-gitops-agent-kubeconfig
+  # Secret; default context apps-prod, the other is mgmt.
+  KUBECONFIG: "/etc/gitops-agent/config"
+  KUBECTL_CONTEXT: "apps-prod"
   TELEGRAM_ENABLED: "true"
   # Poll instead of webhook: no public endpoint on apps-prod yet.
   TELEGRAM_POLL_TIMEOUT: "30"
+  TELEGRAM_POLLING_STRATEGY: "native"
   LOG_LEVEL: "INFO"

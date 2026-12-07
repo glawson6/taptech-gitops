@@ -1,0 +1,34 @@
+# Shared Redis for the taptech-prod business services: taptech-crm (db 2),
+# mcp-client (db 0), mcp-calendar (db 1). Raw manifests, no chart; see
+# platform/redis/manifests/apps-prod/.
+#
+# Lives in taptech-prod (Service redis-master, which every app's configmap
+# points at) but does NOT declare that namespace: apps-prod-app-namespaces
+# owns it.
+#
+# selfHeal is OFF: Redis holds the CRM's system of record, and a revert
+# must never bounce it unexpectedly. Changes land on sync, not on drift.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: apps-prod-redis
+  namespace: argocd
+  annotations:
+    # After app-namespaces (-6) and secret-stores (-7); before the
+    # ApplicationSet-generated apps that depend on it.
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  destination:
+    name: apps-prod
+    namespace: taptech-prod
+  source:
+    repoURL: 'https://github.com/glawson6/taptech-gitops.git'
+    targetRevision: main
+    path: platform/redis/manifests/apps-prod
+  syncPolicy:
+    automated: {prune: true, selfHeal: false}
+    syncOptions:
+      - ServerSideApply=true

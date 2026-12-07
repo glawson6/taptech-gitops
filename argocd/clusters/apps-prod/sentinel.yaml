@@ -38,6 +38,14 @@ spec:
     - repoURL: 'https://github.com/glawson6/taptech-gitops.git'
       targetRevision: main
       path: platform/sentinel/manifests/apps-prod
+  # The chart's CRDs declare `priority: 0` on printer columns; the API server
+  # drops zero values, so they never match. Remove once the CRDs in
+  # taptech-sentinel/deployment/helm/crds stop declaring it.
+  ignoreDifferences:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      jqPathExpressions:
+        - .spec.versions[]?.additionalPrinterColumns[]?.priority
   syncPolicy:
     automated: {prune: true, selfHeal: false}
     syncOptions:

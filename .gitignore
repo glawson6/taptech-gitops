@@ -18,3 +18,7 @@ secret-*.yaml
 
 # staged for removal - delete this folder
 _to_delete/
+
+# IDE files
+.idea/
+*.iml

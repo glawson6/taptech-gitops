@@ -1,0 +1,94 @@
+# Single-node Redis with AOF persistence. taptech-crm treats Redis as its
+# system of record, so appendonly is on (fsync everysec) alongside the
+# default RDB snapshots.
+#
+# Auth comes from /etc/redis/users.acl (Secret redis-auth, built by the
+# ExternalSecret). The probe authenticates with the first password in that
+# file, so it fails if the ACL file is empty or malformed.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis
+  annotations:
+    reloader.stakater.com/auto: "true"
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: taptech
+spec:
+  serviceName: redis-master
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: redis
+        app.kubernetes.io/part-of: taptech
+    spec:
+      securityContext:
+        # redis:alpine runs as uid 999; fsGroup makes the PVC writable.
+        fsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:7.4-alpine
+          imagePullPolicy: IfNotPresent
+          args:
+            - --aclfile
+            - /etc/redis/users.acl
+            - --appendonly
+            - "yes"
+            - --appendfsync
+            - everysec
+            - --dir
+            - /data
+            - --maxmemory-policy
+            - noeviction
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - REDISCLI_AUTH="$(sed -n 's/.* >\([^ ]*\) .*/\1/p' /etc/redis/users.acl | head -1)" redis-cli ping | grep -q PONG
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits:   {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: acl
+              mountPath: /etc/redis
+              readOnly: true
+      volumes:
+        - name: acl
+          secret:
+            secretName: redis-auth
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: taptech-standard
+        resources:
+          requests:
+            storage: 5Gi

@@ -47,15 +47,18 @@ spec:
                 name: taptech-gitops-agent-config
             - secretRef:
                 name: taptech-gitops-agent-secrets
+          # /api/health, not /actuator/health: JaiClaw's security chain only
+          # permits /api/health unauthenticated (everything else needs X-API-Key
+          # or is denied), and the kubelet sends no key.
           startupProbe:
-            httpGet: {path: /actuator/health, port: http}
+            httpGet: {path: /api/health, port: http}
             failureThreshold: 30
             periodSeconds: 5
           readinessProbe:
-            httpGet: {path: /actuator/health, port: http}
+            httpGet: {path: /api/health, port: http}
             periodSeconds: 10
           livenessProbe:
-            httpGet: {path: /actuator/health, port: http}
+            httpGet: {path: /api/health, port: http}
             periodSeconds: 30
           resources:
             requests: {cpu: 200m, memory: 512Mi}
@@ -70,8 +73,18 @@ spec:
               mountPath: /tmp
             - name: workspace
               mountPath: /workspace
-            - name: home
-              mountPath: /home/nonroot
+            # HOME=/home/nonroot is baked into the image (helm-diff lives in
+            # ~/.local/share/helm), so only the dirs the CLIs write to are
+            # writable mounts.
+            - name: home-cache
+              mountPath: /home/nonroot/.cache
+            - name: home-config
+              mountPath: /home/nonroot/.config
+            - name: home-kube
+              mountPath: /home/nonroot/.kube
+            - name: kubeconfig
+              mountPath: /etc/gitops-agent
+              readOnly: true
       volumes:
         # ephemeral: the gitops repo re-clones on startup and every tool call
         # via GitOpsRepoWorkspace.ensureUpToDate().
@@ -80,5 +93,13 @@ spec:
         - name: workspace
           emptyDir:
             sizeLimit: 500Mi
-        - name: home
+        - name: home-cache
           emptyDir: {}
+        - name: home-config
+          emptyDir: {}
+        - name: home-kube
+          emptyDir: {}
+        # Contexts apps-prod + mgmt; see externalsecret-kubeconfig.yaml.
+        - name: kubeconfig
+          secret:
+            secretName: taptech-gitops-agent-kubeconfig

@@ -17,24 +17,10 @@ configs:
     # (vault taptech-prod, item TapTech-GitOps-Agent-Argocd) and consumed
     # by the taptech-gitops-agent app on apps-prod.
     accounts.taptech-gitops-agent: apiKey
-  rbac:
-    # Middle-ground RBAC for the gitops agent: read everywhere, sync the
-    # `applications` project, explicit delete=deny as a safety net. The
-    # agent's own confirmation-gate layer is the primary guard; this is
-    # the belt to that suspenders.
-    policy.csv: |
-      p, role:taptech-gitops-agent, applications, get,      */*,             allow
-      p, role:taptech-gitops-agent, applications, sync,     applications/*,  allow
-      p, role:taptech-gitops-agent, applications, action/*, applications/*,  allow
-      p, role:taptech-gitops-agent, applications, delete,   */*,             deny
-      p, role:taptech-gitops-agent, projects,     get,      *,               allow
-      p, role:taptech-gitops-agent, repositories, get,      *,               allow
-      p, role:taptech-gitops-agent, clusters,     get,      *,               allow
-      g, taptech-gitops-agent, role:taptech-gitops-agent
-    policy.default: ''
-    scopes: '[groups]'
-    # Cosmetic drift suppression for ESO. ExternalSecrets end up with two
-    # kinds of drift after apply:
+    # Cosmetic drift suppression for ESO. These keys MUST live in argocd-cm
+    # (configs.cm); under configs.rbac they land in argocd-rbac-cm and are
+    # silently ignored, which is how ~10 apps sat OutOfSync until 2026-12.
+    # ExternalSecrets end up with two kinds of drift after apply:
     #   1. `.status` mutates every reconcile (refreshTime, syncedResourceVersion)
     #   2. `.spec.data[*].remoteRef.*` picks up ESO admission defaults
     #      (conversionStrategy, decodingStrategy, metadataPolicy, nullBytePolicy)
@@ -54,9 +40,38 @@ configs:
         - .spec.data[]?.remoteRef.decodingStrategy
         - .spec.data[]?.remoteRef.metadataPolicy
         - .spec.data[]?.remoteRef.nullBytePolicy
+        - .spec.dataFrom[]?.extract.conversionStrategy
+        - .spec.dataFrom[]?.extract.decodingStrategy
+        - .spec.dataFrom[]?.extract.metadataPolicy
+        - .spec.dataFrom[]?.extract.nullBytePolicy
+        # Defaulted by ESO too (Retain) when a manifest omits it.
+        - .spec.target.deletionPolicy
+    # StatefulSet volumeClaimTemplates come back from the API server with
+    # status.phase=Pending and volumeMode=Filesystem filled in, so every
+    # hand-written StatefulSet (keycloak-postgres, redis) sits OutOfSync.
+    resource.customizations.ignoreDifferences.apps_StatefulSet: |
+      jqPathExpressions:
+        - .spec.volumeClaimTemplates[]?.status
+        - .spec.volumeClaimTemplates[]?.spec.volumeMode
     resource.customizations.ignoreDifferences.external-secrets.io_ClusterSecretStore: |
       jsonPointers:
         - /status
+  rbac:
+    # Middle-ground RBAC for the gitops agent: read everywhere, sync the
+    # `applications` project, explicit delete=deny as a safety net. The
+    # agent's own confirmation-gate layer is the primary guard; this is
+    # the belt to that suspenders.
+    policy.csv: |
+      p, role:taptech-gitops-agent, applications, get,      */*,             allow
+      p, role:taptech-gitops-agent, applications, sync,     applications/*,  allow
+      p, role:taptech-gitops-agent, applications, action/*, applications/*,  allow
+      p, role:taptech-gitops-agent, applications, delete,   */*,             deny
+      p, role:taptech-gitops-agent, projects,     get,      *,               allow
+      p, role:taptech-gitops-agent, repositories, get,      *,               allow
+      p, role:taptech-gitops-agent, clusters,     get,      *,               allow
+      g, taptech-gitops-agent, role:taptech-gitops-agent
+    policy.default: ''
+    scopes: '[groups]'
 server:
   replicas: 1
   ingress:
