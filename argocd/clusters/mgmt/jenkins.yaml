@@ -15,7 +15,7 @@ spec:
   sources:
     - repoURL: 'https://charts.jenkins.io'
       chart: jenkins
-      targetRevision: 5.9.54   # ships Jenkins 2.568.2. VERIFY: helm search repo jenkins/jenkins --versions
+      targetRevision: 5.14.15  # ships Jenkins LTS 2.580.3. Plugins pinned in platform/jenkins/values.yaml (scripts/jenkins-plugins-lock.sh)
       helm:
         releaseName: jenkins
         valueFiles:

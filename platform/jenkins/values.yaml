@@ -1,4 +1,9 @@
 controller:
+  # Chart 5.14 defaults the controller to JDK 25. Stay on JDK 21 (what we ran
+  # through 2.568.2) so a chart bump never also changes the Java major; the
+  # tag still follows the chart's appVersion.
+  image:
+    tagLabel: jdk21
   # Admin credentials come from 1Password, never from this file.
   admin:
     existingSecret: jenkins-admin
@@ -7,27 +12,119 @@ controller:
   resources:
     requests: {cpu: 200m, memory: 1Gi}
     limits:   {memory: 3Gi}
+  # Plugins are PINNED. Top-level plugins and why they're here:
+  #   kubernetes, workflow-aggregator, git, configuration-as-code,
+  #   credentials-binding, job-dsl: the CI/CD core.
+  #   aws-credentials, pipeline-aws: AWS-S3-compatible plugins to talk to
+  #     MinIO. Despite the name they never call AWS: `withAWS(endpointUrl:
+  #     'http://minio...')` routes every request to the in-cluster MinIO. The
+  #     credential type is just Jenkins's shape for an accessKey/secretKey pair.
+  #   kubernetes-credentials-provider: mirrors Kubernetes Secrets labelled
+  #     `jenkins.io/credentials-type=...` (ESO-synced gitops-repo, minio-jenkins)
+  #     into the Jenkins credential store; 1Password rotations land within the
+  #     ESO refresh interval plus the plugin's 5-minute scan.
+  #
+  # The list below is GENERATED -- top-level plus every transitive dependency,
+  # resolved against the chart's Jenkins version with no security warnings:
+  #   ./scripts/jenkins-plugins-lock.sh <appVersion>
+  # Paste its output here to bump. installLatestPlugins=false keeps the
+  # resolver from drifting past the lock; overwritePlugins=true replaces the
+  # PVC's plugin dir with exactly this list on every start.
+  # Generated 2026-12-08 for Jenkins 2.580.3.
   installPlugins:
-    - kubernetes:latest
-    - workflow-aggregator:latest
-    - git:latest
-    - configuration-as-code:latest
-    - credentials-binding:latest
-    - job-dsl:latest
-    # AWS-S3-compatible plugins to talk to MinIO. Despite the name, these
-    # plugins never call AWS: `withAWS(endpointUrl: 'http://minio...')` in
-    # pipelines routes every request to the in-cluster MinIO service. The
-    # credential type is just Jenkins's shape for an accessKey/secretKey pair.
-    - aws-credentials:latest
-    - pipeline-aws:latest
-    # Reads Kubernetes Secrets labelled `jenkins.io/credentials-type=...` and
-    # mirrors them into the Jenkins Credentials store automatically. This is
-    # how ESO-synced secrets (e.g. gitops-repo, minio-jenkins) become usable
-    # from pipelines without any manual Jenkins UI clicks. Rotating the value
-    # in 1Password is picked up by ESO within the refresh interval, then by
-    # this plugin on its next scan (default 5 min).
-    - kubernetes-credentials-provider:latest
-  installLatestPlugins: true
+    - antisamy-markup-formatter:173.v680e3a_b_69ff3
+    - apache-httpcomponents-client-4-api:4.5.14-269.vfa_2321039a_83
+    - asm-api:9.11.1-226.vff833a_e4c58e
+    - authentication-tokens:1.144.v5ff4a_5ec5c33
+    - aws-credentials:265.v8422a_f384cd9
+    - aws-java-sdk-ec2:1.12.780-480.v4a_0819121a_9e
+    - aws-java-sdk-minimal:1.12.780-480.v4a_0819121a_9e
+    - aws-java-sdk2-apigateway:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-cloudformation:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-cloudfront:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-codedeploy:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-core:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-ec2:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-ecr:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-elasticbeanstalk:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-elasticloadbalancingv2:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-iam:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-lambda:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-netty-nio-client:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-organizations:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-s3:2.56.0-80.v7a_7cdf2f4dc8
+    - aws-java-sdk2-sns:2.56.0-80.v7a_7cdf2f4dc8
+    - bootstrap5-api:5.3.9-1156.va_4c7fef67c56
+    - bouncycastle-api:2.30.1.87-312.v7904f076cdfd
+    - branch-api:2.1303.v9f3b_95dc329d
+    - caffeine-api:3.3.1-214.v18eb_56b_34920
+    - cloudbees-folder:6.1107.v31f8955765c8
+    - commons-lang3-api:3.21.0-122.v6a_ea_4fd34049
+    - commons-text-api:1.15.0-218.va_61573470393
+    - configuration-as-code:2156.v7733a_d4c8366
+    - credentials-binding:728.v902a_273b_8947
+    - credentials:1522.v3c31b_8ea_06fe
+    - display-url-api:2.226.vff1391f4a_9c4
+    - durable-task:691.v5cfa_3c3da_a_03
+    - font-awesome-api:7.3.1-1013.v0835a_879ec6d
+    - git-client:6.7.1
+    - git:5.11.0
+    - gson-api:2.15.0-212.v085f60a_8093b_
+    - instance-identity:203.v15e81a_1b_7a_38
+    - ionicons-api:94.vcc3065403257
+    - jackson-annotations2-api:2.23-28.v3db_d0f5f2387
+    - jackson2-api:2.22.4-449.v4ee9f4ec4123
+    - jakarta-activation-api:2.1.4-1
+    - jakarta-mail-api:2.1.5-1
+    - jakarta-xml-bind-api:4.0.9-19.v2b_a_5b_44d9a_1c
+    - javax-activation-api:1.2.0-8
+    - jaxb:2.3.9-143.v5979df3304e6
+    - job-dsl:3759.v91c1108cc4dd
+    - joda-time-api:2.15.1-211.ve499f52b_da_33
+    - json-api:20260814-226.v20f9685d642c
+    - kubernetes-client-api:7.3.1-256.v788a_0b_787114
+    - kubernetes-credentials-provider:1.324.v5271cd145cb_1
+    - kubernetes-credentials:207.v492f58828b_ed
+    - kubernetes:4560.vc25b_83890c34
+    - mailer:534.v1b_36f5864073
+    - metrics:4.2.37-494.v06f9a_939d33a_
+    - mina-sshd-api-common:2.20.1-199.v8ce76b_c93542
+    - mina-sshd-api-core:2.20.1-199.v8ce76b_c93542
+    - netty-api:4.2.18.Final-34.v861b_21a_78c0f
+    - nimbus-jose-jwt-api:10.11-15.v24b_c5b_fddeb_d
+    - okhttp-api:5.5.0-242.v1482d48d3ea_3
+    - pipeline-aws:767.v48d5c10b_1899
+    - pipeline-build-step:609.v509153b_3e9ed
+    - pipeline-groovy-lib:822.vc95f70dea_db_7
+    - pipeline-input-step:568.v0c9db_2652741
+    - pipeline-milestone-step:152.v6e22b_8cfc66c
+    - pipeline-model-api:2.2293.v6e7193cec599
+    - pipeline-model-definition:2.2293.v6e7193cec599
+    - pipeline-model-extensions:2.2293.v6e7193cec599
+    - pipeline-stage-step:345.va_96187909426
+    - pipeline-stage-tags-metadata:2.2293.v6e7193cec599
+    - plain-credentials:199.v9f8e1f741799
+    - plugin-util-api:7.1403.vd380b_c42e90c
+    - prism-api:1.30.0-830.v51e96b_cd8df4
+    - scm-api:732.v830c71a_cfed3
+    - script-security:1436.1438.v3dc5ef7d16f2
+    - snakeyaml-api:2.7-152.vc672728cf536
+    - ssh-credentials:372.va_250881b_08cd
+    - structs:362.va_b_695ef4fdf9
+    - variant:70.va_d9f17f859e0
+    - woodstox-core-api:7.3.0-16.v017f30ed004c
+    - workflow-aggregator:608.v67378e9d3db_1
+    - workflow-api:1429.v7a_1b_efb_a_f7c5
+    - workflow-basic-steps:1129.v60e3c7e6654d
+    - workflow-cps:4403.4405.va_b_cdb_b_d0b_89f
+    - workflow-durable-task-step:1479.v56e587f413a_7
+    - workflow-job:1624.ve973eb_34e031
+    - workflow-multibranch:842.v3a_b_59b_57b_e6e
+    - workflow-scm-step:487.v41313a_96b_65d
+    - workflow-step-api:730.vdc9cb_b_1ea_43a_
+    - workflow-support:1035.v6a_23b_e298a_5d
+  installLatestPlugins: false
+  overwritePlugins: true
   ingress:
     enabled: true
     ingressClassName: nginx
@@ -157,6 +254,9 @@ persistence:
   size: 20Gi
 agent:
   enabled: true
+  # JDK 21 to match the controller (chart default is -jdk25). Bump with the chart.
+  image:
+    tag: "3396.ve02b_5cde31b_2-5-jdk21"
   namespace: jenkins-agents
   podName: agent
   resources:
