@@ -22,7 +22,7 @@ Legend: ✅ done · 🟡 in progress / waiting · ❌ broken · 👤 needs a hum
 | A2 | Spring AI 2.0 property rename (`chat.options.*` → `chat.*`); Telegram polling `native` | ✅ |
 | A3 | Builds from Central alone: Jenkins #8 resolved everything into an empty repo, 47 specs green | ✅ |
 | A3b | Exclude `jaiclaw-channel-line` (OkHttp 5 vs 4 clash broke every chat with `NoSuchMethodError`) | ✅ |
-| A4 | Image: jenkins-cli.jar, helm-diff under `HOME=/home/nonroot`, verified read-only + uid 1000 | ✅ |
+| A4 | Image: jenkins-cli.jar (from repo.jenkins-ci.org; jenkins.taptech.net/jnlpJars 403s in-cluster), helm-diff under `HOME=/home/nonroot`, verified read-only + uid 1000 | ✅ `79abe21` |
 | A5 | Jenkinsfile: no `timestamps()` / `junit` (plugins not installed) | ✅ `54f9f49` |
 | A6 | Local run: starts in 3s; MiniMax chat + argocd, jenkins, kubectl tools return live data | ✅ |
 
@@ -36,9 +36,11 @@ Legend: ✅ done · 🟡 in progress / waiting · ❌ broken · 👤 needs a hum
 | B4 | 1Password items in `taptech-prod` (Anthropic/MiniMax key, Argo CD, Jenkins, Git, Bot, Gateway, Kubeconfig) | ✅ all present and verified |
 | B5 | Argo CD token for account `taptech-gitops-agent` | ✅ verified (200) |
 | B6 | Jenkins API token | ✅ verified (200) |
-| B7 | Jenkins job `taptech-gitops-agent-service` green, tag-bump commit pushed | 🟡 |
-| B8 | Manual sync `taptech-gitops-agent-service-prod` | 🟡 |
-| B9 | Pod Ready; Telegram answers; kubectl on `apps-prod` and `mgmt` | 🟡 |
+| B7 | Jenkins job `taptech-gitops-agent-service` green, tag-bump commit pushed | ✅ #10 → `b79bd0d` (tag `79abe219de78`) |
+| B8 | Manual sync `taptech-gitops-agent-service-prod` | ✅ Synced/Healthy |
+| B9 | Pod Ready (0 restarts), 5 skills, Telegram polling; kubectl `apps-prod` + `mgmt` and helm verified from the pod | 🟡 argocd + jenkins tools get **403** — see B10 |
+| B10 | Allow apps-prod egress `23.227.173.107/32` on the argocd + jenkins ingress `whitelist-source-range` (`platform/argocd/values.yaml`, `platform/jenkins/values.yaml`; today only `104.14.172.65/32`) | ❌ 👤 security decision |
+| B11 | Telegram round-trip from a phone | 👤 |
 
 Kubeconfig: `scripts/op-create-deploy-items.sh kubeconfig` mints a
 `kube-system/taptech-gitops-agent` ServiceAccount token (cluster-admin) on each
@@ -49,10 +51,11 @@ and `mgmt` (public endpoint). Re-run it to rotate.
 
 | # | Item | Status |
 |---|---|---|
-| C1 | external-dns: 1Password `cloudflare-dns/credential` (CF token, Zone.DNS:Edit + Zone:Read on taptech.net) | ❌ 👤 missing; `scripts/op-create-deploy-items.sh cloudflare` |
+| C1 | external-dns: 1Password `cloudflare-dns/credential` | ✅ pod Running, "All records are already up to date" |
 | C2 | ExternalSecret drift: `ignoreDifferences` moved from `configs.rbac` (silently ignored) to `configs.cm`, plus `target.deletionPolicy` | ✅ |
 | C3 | sentinel CRD `priority: 0` drift: `ignoreDifferences` on the Application. Real fix: drop `priority: 0` from `taptech-sentinel/deployment/helm/crds/*.yaml` | ✅ workaround · ⏸ source fix |
-| C4 | StatefulSet `volumeClaimTemplates` drift (keycloak-postgres, redis): global `ignoreDifferences` | ✅ |
+| C4 | StatefulSet `volumeClaimTemplates` drift (keycloak-postgres, redis): global `ignoreDifferences` (apiVersion, kind, status, volumeMode) + ESO `template.mergePolicy` | ✅ `2d82a70` |
+| C7 | Every platform Application on mgmt + apps-prod Synced/Healthy | ✅ 2026-12-07 |
 | C5 | `.idea/`, `*.iml` ignored | ✅ |
 | C6 | Inventory doc corrected (gitops-agent was marked ✅ but never synced) | ✅ |
 
@@ -63,7 +66,7 @@ and `mgmt` (public endpoint). Re-run it to rotate.
 | D1 | `argocd/clusters/apps-prod/redis.yaml` (platform, wave 1, auto-sync, selfHeal off) | ✅ |
 | D2 | `platform/redis/manifests/apps-prod`: Service `redis-master`, StatefulSet (7.4-alpine, AOF, 5Gi), ExternalSecret `redis-auth` templating one ACL line that accepts all three app passwords for `default` | ✅ tested locally |
 | D3 | 1Password `TapTech-{CRM,MCP-Client,Calendar-Server}-Redis/password` | ✅ present |
-| D4 | Live check: each password AUTHs, `SELECT 2` works | 🟡 after sync |
+| D4 | Live check: all three passwords AUTH (`-n 2 ping` → PONG), no-auth refused | ✅ |
 
 ## E. CRM (`taptech-company`)
 
