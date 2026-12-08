@@ -39,7 +39,7 @@ Legend: ✅ done · 🟡 in progress / waiting · ❌ broken · 👤 needs a hum
 | B7 | Jenkins job `taptech-gitops-agent-service` green, tag-bump commit pushed | ✅ #10 → `b79bd0d` (tag `79abe219de78`) |
 | B8 | Manual sync `taptech-gitops-agent-service-prod` | ✅ Synced/Healthy |
 | B9 | Pod Ready (0 restarts), 5 skills, Telegram polling; kubectl `apps-prod` + `mgmt` and helm verified from the pod | 🟡 argocd + jenkins tools get **403** — see B10 |
-| B10 | Allow apps-prod egress `23.227.173.107/32` on the argocd + jenkins ingress `whitelist-source-range` (`platform/argocd/values.yaml`, `platform/jenkins/values.yaml`; today only `104.14.172.65/32`) | ❌ 👤 security decision |
+| B10 | Allow apps-prod egress `23.227.173.107/32` on the argocd + jenkins ingress `whitelist-source-range` (approved 2026-12-07) | 🟡 pushed, verifying |
 | B11 | Telegram round-trip from a phone | 👤 |
 
 Kubeconfig: `scripts/op-create-deploy-items.sh kubeconfig` mints a

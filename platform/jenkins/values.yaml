@@ -46,7 +46,10 @@ controller:
       # receive GitHub/GitLab webhooks, add their published CIDR ranges:
       #   https://api.github.com/meta  (see .hooks)
       # See docs/mgmt-ui-inventory.md for the pattern.
-      nginx.ingress.kubernetes.io/whitelist-source-range: "104.14.172.65/32"
+      # 104.14.172.65 = workstation. 23.227.173.107 = apps-prod egress
+      # (every pod there, incl. taptech-gitops-agent-service, which calls
+      # this API with its own token).
+      nginx.ingress.kubernetes.io/whitelist-source-range: "104.14.172.65/32,23.227.173.107/32"
   # additionalExistingSecrets projects K8s Secrets into the controller as env
   # vars named `<secretName>-<keyName>`. JCasC references those env vars via
   # `${name}` substitution below. Rotating the K8s Secret content triggers a

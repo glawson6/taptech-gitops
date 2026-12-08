@@ -88,7 +88,10 @@ server:
       # Restrict UI access to trusted IPs. TODO: replace <YOUR-IP>/32 with your
       # workstation public IP; add CIDRs comma-separated. Remove the annotation
       # entirely to make it public (auth-only). See docs/mgmt-ui-inventory.md.
-      nginx.ingress.kubernetes.io/whitelist-source-range: "104.14.172.65/32"
+      # 104.14.172.65 = workstation. 23.227.173.107 = apps-prod egress
+      # (every pod there, incl. taptech-gitops-agent-service, which calls
+      # this API with its own token).
+      nginx.ingress.kubernetes.io/whitelist-source-range: "104.14.172.65/32,23.227.173.107/32"
     hostname: argocd.taptech.net
     tls: true
 repoServer:
