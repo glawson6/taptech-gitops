@@ -78,6 +78,15 @@ and `mgmt` (public endpoint). Re-run it to rotate.
 | E4 | Jenkins `taptech-crm-deploy` green | 🟡 |
 | E5 | Manual sync `taptech-crm-prod` (needs D) | 🟡 |
 
+## G. Jenkins upgrade (2026-12-08)
+
+| # | Item | Status |
+|---|---|---|
+| G1 | Core LTS 2.568.2 -> 2.580.3, chart 5.9.54 -> 5.14.15, JDK 21 kept | ✅ `429000b` |
+| G2 | Plugins pinned (91, `scripts/jenkins-plugins-lock.sh`); 18 open advisories -> 0 | ✅ |
+| G3 | Backup `~/backups/jenkins/jenkins-home-2.568.2-20261208T131455Z.tgz` (on workstation; contains master.key) | ✅ |
+| G4 | Post-upgrade builds: seed-jobs #20 ✅, jaiclaw-io #15 ✅ (no deploy), gitops-agent #11 build+image ✅ (Promote: "nothing to commit", same SHA already deployed) | ✅ |
+
 ## F. Deferred
 
 | # | Item | Notes |

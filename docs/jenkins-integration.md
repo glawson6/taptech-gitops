@@ -145,6 +145,46 @@ After that, every deploy pipeline change is a git commit:
 See `scripts/jenkins-bootstrap-seed.sh` for the API calls and
 `scripts/jenkins-seed.Jenkinsfile` for what the seed job runs.
 
+## Upgrading Jenkins and plugins
+
+Core and plugins move together, and plugins are **pinned**.
+
+- Core: the chart's `appVersion` (`argocd/clusters/mgmt/jenkins.yaml`,
+  `targetRevision`). The controller and default agent are held on JDK 21 in
+  `platform/jenkins/values.yaml` (`controller.image.tagLabel`, `agent.image.tag`);
+  the chart's default is jdk25.
+- Plugins: `controller.installPlugins` in `platform/jenkins/values.yaml` is a
+  generated lock of the top-level plugins plus every transitive dependency.
+  `installLatestPlugins: false` and `overwritePlugins: true` make the pod's
+  plugin dir exactly that list on every start.
+
+Procedure:
+
+1. Pick the newest chart whose appVersion is the LTS you want (give a fresh
+   release a day): `curl -s https://charts.jenkins.io/index.yaml`.
+2. `./scripts/jenkins-plugins-lock.sh <appVersion>` and paste its output over
+   the generated block. It fails if any resolved plugin has a published
+   security warning.
+3. `helm template jenkins jenkins --repo https://charts.jenkins.io --version <v>
+   -f platform/jenkins/values.yaml -f platform/jenkins/clusters/mgmt.yaml` and
+   diff the JCasC ConfigMaps against the live ones.
+4. Quiet down (`POST /quietDown`) and back up `JENKINS_HOME`:
+   `kubectl -n jenkins exec jenkins-0 -c jenkins -- tar czf - -C /var/jenkins_home --exclude=./caches --exclude=./workspace . > jenkins-home-<ver>.tgz`
+   (it contains `secrets/master.key` and `credentials.xml` -- keep it private).
+5. Commit, push, let `mgmt-jenkins` sync.
+
+**Known snag:** Argo CD applies the plugin ConfigMap and the StatefulSet a beat
+apart, so the StatefulSet can create `jenkins-0` from an interim revision (old
+image + new plugin lock). Its init container then fails ("requires a greater
+version of Jenkins") and Kubernetes will not replace a failing pod on an old
+revision by itself. Check `kubectl -n jenkins get pod jenkins-0 -o
+jsonpath='{.metadata.labels.controller-revision-hash}'` against the
+StatefulSet's `status.updateRevision`; if they differ, delete the pod. The PVC
+is kept. Hit on 2026-12-08 going 2.568.2 -> 2.580.3.
+
+Rollback: `git revert` the upgrade commit. If the older core will not start on
+config written by the newer one, restore the tarball into the PVC.
+
 ## Why not Argo CD Image Updater
 
 It watches the registry and writes tags back itself, removing the commit step.

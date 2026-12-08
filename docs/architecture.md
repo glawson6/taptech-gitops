@@ -1,5 +1,10 @@
 # Architecture
 
+Rendered diagrams (open in a browser):
+
+- [How Argo CD, Jenkins and the clusters fit together](diagrams/gitops-system.html)
+- [From a commit to running in production](diagrams/gitops-flow.html)
+
 ## The system in one picture
 
 ```
